@@ -1,0 +1,381 @@
+<html>
+<head>
+    <base href="/">
+    <meta charset="UTF-8">
+    <meta http-equiv=content-Type content="text-html; charset=UTF-8">                                                                     
+    <meta name="description" content="DownloadWella - Free file upload service">
+    <meta name="keywords"    content="file upload,share files,free upload">
+    <script language="JavaScript" type="text/javascript" CHARSET="UTF-8" src="https://downloadwella.com/js/jquery-1.9.1.min.js"></script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://downloadwella.com/css/bootstrap.css">
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap-theme.min.css" integrity="sha384-rHyoN1iRsVXV4nD0JutlnGaslCJuC7uwjduW9SVrLvRYooPp2bWYgmgJQIXwl/Sp" crossorigin="anonymous">
+
+    <title>DownloadWella - Easy way to share your files</title>
+    <link rel="icon" href="images/favicon.gif" type="image/x-icon"/>
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon"/> 
+	<link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet">
+	<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.1.1/css/all.css">
+  	<link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.1.1/css/v4-shims.css">
+	
+    <link rel="stylesheet" type="text/css" href="https://downloadwella.com/css/style.css"/>
+    <script type="text/javascript" src="https://downloadwella.com/js/jquery.paging.js"></script> 
+    <script type="text/javascript" src="https://downloadwella.com/js/jquery.cookie.js"></script> 
+    <script type="text/javascript" src="https://downloadwella.com/js/paging.js?r=1"></script>
+    <script type="text/javascript">
+    $(document).ready(function() {
+           $("#showallarch").click(function() {
+               $(this).css('display', 'none'),
+            $("#fileinfoarch").css('height', '100%'),
+            $("#grad").css('display', 'none');
+           });
+       });
+   </script> 
+   <script type="text/javascript">
+      (function($) {
+   $(function() {
+
+      $('ul.tabs').on('click', 'li:not(.current)', function() {
+         var section = $(this).parents('div.section:first');
+         var idx = $(this).index();
+
+         $(this).addClass('current').siblings().removeClass('current');
+         $(section).find('> div.box').eq(idx).fadeIn(150).siblings('div.box').hide();
+         $.cookie($(section).attr('id') + 'tab', idx);
+      });
+
+      $('.section').each(function(i, e) {
+         if(!e.id) return;
+
+         var idx;
+         if(idx = $.cookie(e.id + 'tab'))
+         {
+            $(e).find('> ul > li').eq(idx).click();
+         }
+      });
+
+   })
+   })(jQuery)
+    </script>      
+
+
+</head>
+<body>
+<div class="wrapper">	
+	
+	   
+	
+
+   	<div class="clear"></div>
+
+	<!-- Sidenav slide menu start -->
+	<script>
+	function openNav() {
+		document.getElementById("mySidenav").style.width = "100%";
+	}
+	
+	function closeNav() {
+		document.getElementById("mySidenav").style.width = "0";
+	}
+	</script>
+	<span id="open" class="open" onClick="openNav()">&#9776;</span>
+	<div id="mySidenav" class="sidenav">
+		<a href="javascript:void(0)" class="closebtn" onClick="closeNav()" style="font-size:36px!important; border-bottom:0px;color:#fff;">&times;</a>
+		<div style="margin-top:40px;">
+         
+			
+            <a href="https://downloadwella.com">Home</a>
+            
+            
+            <a href="https://downloadwella.com/pages/faq/">FAQ</a>
+            <a href="https://downloadwella.com/pages/tos/">Terms of service</a>
+            <a href="https://downloadwella.com/check_files/">Link Checker</a>
+            <a href="https://downloadwella.com/news/">News</a>
+            <a href="https://downloadwella.com/contact/">Contact Us</a>
+            <a href="https://downloadwella.com/links/">Links</a>
+         
+		</div>
+	</div>
+	
+	<!-- Sidenav slide menu end -->
+   
+	<div class="holderPanel">
+		<div class="SidemenuPanel">
+			<div id="logo" style="float: left;" onClick="location.href='https://downloadwella.com';"></div>
+			<ul class="otherMenus">
+				<li class="activeupld"><a href="https://downloadwella.com/upload/"><i class="fas fa-cloud-upload-alt"></i>  Upload</a></li>
+				<li class="activemact"><a href="https://downloadwella.com/account/"><i class="fa fa-cogs"></i> My Account</a></li>
+				<li class="activemfl"><a href="https://downloadwella.com/files/"><i class="fa fa-file-text"></i> My Files</a></li>
+				<li class="activerpt"><a href="https://downloadwella.com/reports/"><i class="fa fa-bar-chart"></i> Reports</a></li>
+				<li class="activenws"><a href="https://downloadwella.com/news/"><i class="far fa-newspaper"></i> News</a></li>
+				<li class="activecnt"><a href="https://downloadwella.com/contact/"><i class="fa fa-envelope "></i> Contact Us</a></li>
+				<li class="activemny"><a href="https://downloadwella.com/make_money/"><i class="fa fa-usd"></i> Earn Money</a></li>
+				<li class="activetos"><a href="https://downloadwella.com/pages/tos/"><i class="fa fa-gavel"></i> Terms of service</a></li>
+				<li class="activefaq"><a href="https://downloadwella.com/pages/faq/"><i class="fa fa-question"></i> FAQ</a></li> 
+				
+				<li class="activepmnt"><a href="https://downloadwella.com/premium/"><i class="fa fa-star"></i> Premium</a></li>
+				<li class="activelchk"><a href="https://downloadwella.com/check_files/"><i class="fas fa-clipboard-check"></i> Link Checker</a></li>
+				<li class="activelnks"><a href="https://downloadwella.com/links/"><i class="fas fa-link"></i> Links</a></li>
+			</ul>			
+		</div>
+		<div class="contentPanel">
+			
+			   <div id="header">
+				  <div class="container1">
+					 <div id="logo" style="float: left;" onClick="location.href='https://downloadwella.com';"><!--start logo-->
+					 </div><!--end logo-->
+					 <div class="UserHead"><span>&#9776;</span>
+						
+						Balance:
+						<strong></strong>,
+
+						Used space:
+						<strong> GB</strong>,
+
+						Traffic available today:
+						<strong>Unlimited</strong>
+						
+					 </div>
+					 <div id="mainmenu"><!--start main menu-->
+						<ul>
+						   
+						   
+						   
+						</ul>
+						<div id="language">
+						   <ul>
+							  <li>
+								 <a>
+									<span class="trf trf-english"></span>
+								 </a>
+								 <ul>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=russian">
+										  <span class="trf trf-russian"></span><span class="langname">Russian</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=german">
+										  <span class="trf trf-german"></span><span class="langname">German</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=french">
+										  <span class="trf trf-french"></span><span class="langname">French</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=arabic">
+										  <span class="trf trf-arabic"></span><span class="langname">Arabic</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=turkish">
+										  <span class="trf trf-turkish"></span><span class="langname">Turkish</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=polish">
+										  <span class="trf trf-polish"></span><span class="langname">Polish</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=thai">
+										  <span class="trf trf-thai"></span><span class="langname">Thai</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=spanish">
+										  <span class="trf trf-spanish"></span><span class="langname">Spanish</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=japan">
+										  <span class="trf trf-japan"></span><span class="langname">Japan</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=hungary">
+										  <span class="trf trf-hungary"></span><span class="langname">Hungary</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=indonesia">
+										  <span class="trf trf-indonesia"></span><span class="langname">Indonesia</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=dutch">
+										  <span class="trf trf-dutch"></span><span class="langname">Dutch</span>
+									   </a>
+									</li>
+									
+									<li>
+									   <a href="https://downloadwella.com/change_lang?lang=hebrew">
+										  <span class="trf trf-hebrew"></span><span class="langname">Hebrew</span>
+									   </a>
+									</li>
+									
+								 </ul>
+							  </li>
+						   </ul>
+						</div>
+					 </div>   
+				  </div><!--end main menu-->   
+			   </div> <!--end header-->
+			   
+			<div class="clear"></div>
+			<div id="container">
+			
+	
+			<div class="table_border col-5">
+<div class="overflow" style="width:auto;">
+<table id="error_message" width="100%" cellpadding=8 cellspacing=0 style="margin:5px auto;">
+<tr><td name="msg_title" style="background:#D3D3D3;font:bold 13px Verdana;padding:3px; border-radius: 5px 5px 0 0">Error</td></tr>
+<tr><td align=center name="contents" style="background:#E9E9E9; border-radius: 0 0 5px 5px; border-spacing: 0;">
+<font style="color:#d33;">No such file with this filename</font>
+<font class="ok"></font>
+</td></tr>
+</table>
+</div>
+</div>
+<!--a href="javascript: window.history.back();">-Back-</a-->
+<style type="text/css">
+.col-5{max-width:400px;}
+</style>
+
+			</div>
+		</div>
+	</div>
+
+	<div class="page-buffer"></div>
+	<div class="clear"></div>
+<!-- Website Move Notice -->
+<style>
+  .moved-banner {
+    background: radial-gradient(circle at top right, #0a84ff, #001f3f 80%);
+    color: #fff;
+    text-align: center;
+    padding: 80px 20px;
+    border-radius: 12px;
+    margin-bottom: 40px;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    animation: fadeIn 1.2s ease-in-out;
+  }
+
+  .moved-banner h1 {
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+
+  .moved-banner .highlight {
+    color: #00d8ff;
+    text-shadow: 0 0 10px rgba(0,216,255,0.6);
+  }
+
+  .moved-banner p {
+    font-size: 1.1rem;
+    color: #cde8ff;
+    margin-bottom: 25px;
+  }
+
+  .moved-banner .visit-btn {
+    background: #00d8ff;
+    color: #001a33;
+    padding: 12px 30px;
+    border-radius: 50px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.3s;
+    box-shadow: 0 0 20px rgba(0,216,255,0.4);
+  }
+
+  .moved-banner .visit-btn:hover {
+    background: #00b4cc;
+    box-shadow: 0 0 30px rgba(0,216,255,0.7);
+    transform: scale(1.05);
+  }
+
+  .moved-banner .arrow {
+    font-size: 2.5rem;
+    color: #00d8ff;
+    margin: 15px 0;
+    animation: bounce 1.5s infinite;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) {
+    .moved-banner h1 { font-size: 1.8rem; }
+    .moved-banner p { font-size: 1rem; }
+  }
+</style>
+
+<div class="moved-banner">
+  <h1>🚀 <span class="highlight">Big News!</span><br>NKIRI.COM is now <span class="highlight">THENKIRI.COM</span></h1>
+  <div class="arrow">⇨</div>
+  <p>We’ve moved to a new home! Visit our updated website to continue enjoying Movies, Series and Dramas from us.</p>
+  <a href="https://thenkiri.com" class="visit-btn">THENKIRI.COM</a>
+</div>
+<!-- End of Website Move Notice -->
+
+</div>
+<!--<br /><br /><br /><br />-->
+<footer id="footer">
+   	<div class="container1">
+      	<div id="fmenu"><!--start footer menu-->
+			<ul>
+               	<li><a href="https://downloadwella.com">Home</a></li>
+               	
+               	
+            </ul>
+			<ul>
+               	<li><a href="https://downloadwella.com/pages/faq/">FAQ</a></li>
+               	<li><a href="https://downloadwella.com/pages/tos/">Terms of service</a></li>
+               	<li><a href="https://downloadwella.com/check_files/">Link Checker</a></li>
+            </ul>
+			<ul>
+               	<li><a href="https://downloadwella.com/news/">News</a></li>
+               	<li><a href="https://downloadwella.com/contact/">Contact Us</a></li>
+               	<li><a href="https://downloadwella.com/links/">Links</a></li>
+            </ul>
+      	</div>
+      	<div class="flogo"><a href="http://sibsoft.net/xfilesharing.html"><img src="https://downloadwella.com/images/logo_lgrey.png"></a></div>
+		<div class="social">	
+			<div>Connect</div> 
+			<a href="https://www.facebook.com/sibsoft.net"><img src="https://downloadwella.com/images/ico_fb.png"></a>
+			<a href="https://twitter.com/sibsoft"><img src="https://downloadwella.com/images/ico_tr.png"></a>
+			<a href="https://plus.google.com/communities/112171049017576936029"><img src="https://downloadwella.com/images/ico_gp.png"></a>
+		</div>
+   	</div>
+	<div class="copyright">© 2025 <a href="https://downloadwella.com">Downloadwella</a>. All rights reserved</div>
+</footer>
+
+</body>
+</html>
+
+

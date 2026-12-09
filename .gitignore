@@ -1,0 +1,26 @@
+# Dependencies and build output
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+*.py[cod]
+
+# Secrets — never commit
+.env
+.env.*
+backend/.env
+
+# Local data and test artifacts
+backend/downloads/
+downloads/
+.playwright-mcp/
+.pytest_cache/
+*.log
+
+# Generated knowledge graph
+graphify-out/
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.tmp
+frontend/vite.config.ts.timestamp-*.mjs

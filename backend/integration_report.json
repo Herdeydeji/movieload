@@ -1,0 +1,179 @@
+[
+  {
+    "site": "1",
+    "name": "KDRAMA",
+    "health": "AVAILABLE",
+    "search": "4 items",
+    "detail": "OK",
+    "episodes": "0 eps",
+    "candidates": "classified DETAIL 0.6 + fetched 16 hosts",
+    "media_validation": "detail_url is_media=False (html_content_type)",
+    "download": "success=False err=aria2c exit 22: ",
+    "file_validation": "valid=False size=0 ct=None",
+    "status": "PARTIAL",
+    "stages": {
+      "health_detail": "AVAILABLE rt=13.729 ct=text/html; charset=UTF-8 html=179353",
+      "catalog_items": [
+        {
+          "title": "Love on the Menu S01 (Episode 15 & 16 Added) | Korean Drama",
+          "url": "https://thenkiri.com/love-on-the-menu-s01-complete-korean-drama/",
+          "year": "2026",
+          "episodes": "Episode 15 & 16"
+        }
+      ],
+      "first_url": "https://thenkiri.com/love-on-the-menu-s01-complete-korean-drama/",
+      "detail": "{'title': 'DOWNLOAD Love on the Menu S01 (Episode 15 & 16 Added) | Korean Drama', 'year': '2026', 'url': 'https://thenkiri.com/love-on-the-menu-s01-complete-korean-drama/', 'episodes': []}",
+      "episodes_detail": "none (expected for movies)",
+      "episode_note": "expected series but no episodes found - may be detail parsing limitation",
+      "candidate_class": "DETAIL conf=0.6",
+      "candidate_hosts": [
+        {
+          "text": "Download Episode",
+          "href": "https://downloadwella.com/otvefiigsf40/Love.on.the.Menu.S01E01.(THENKIRI.COM).mkv.html"
+        },
+        {
+          "text": "Download Episode",
+          "href": "https://downloadwella.com/0dd9sjz1v0j2/Love.on.the.Menu.S01E02.(THENKIRI.COM).mkv.html"
+        }
+      ],
+      "media_detail": "is_media=False conf=0.05 reasons=['ct_html']",
+      "media_sample": "sample is_media=True ct=video/mp4 reasons=['ct_media:video/mp4', 'tiny_cl:1024', 'magic_ftyp']",
+      "media_validation_ok": "PASS - HTML rejected, media accepted",
+      "download_result": "DownloadResult(success=False, destination='C:\\\\Users\\\\adede\\\\AppData\\\\Local\\\\Temp\\\\movie_agent_integ\\\\integ_1', file_path=None, file_size=0, file_valid=False, validated_size=None, validated_content_type=None, validated_extension=None, error='aria2c exit 22: ')"
+    }
+  },
+  {
+    "site": "2",
+    "name": "CDRAMA",
+    "health": "AVAILABLE",
+    "search": "4 items",
+    "detail": "OK",
+    "episodes": "0 eps",
+    "candidates": "classified DETAIL 0.6 + fetched 0 hosts",
+    "media_validation": "detail_url is_media=False (html_content_type)",
+    "download": "success=False err=aria2c exit 22: ",
+    "file_validation": "valid=False size=0 ct=None",
+    "status": "PARTIAL",
+    "stages": {
+      "health_detail": "AVAILABLE rt=1.562 ct=text/html; charset=UTF-8 html=114092",
+      "catalog_items": [
+        {
+          "title": "C-Dramas",
+          "url": "https://dramakey.com/chinese-drama-menu-dramakey/",
+          "year": "2026",
+          "episodes": "Complete"
+        }
+      ],
+      "first_url": "https://dramakey.com/chinese-drama-menu-dramakey/",
+      "detail": "{'title': 'Big News! NKIRI.COM is now THENKIRI.COM', 'year': '2026', 'url': 'https://dramakey.com/chinese-drama-menu-dramakey/', 'episodes': []}",
+      "episodes_detail": "none (expected for movies)",
+      "episode_note": "expected series but no episodes found - may be detail parsing limitation",
+      "candidate_class": "DETAIL conf=0.6",
+      "candidate_hosts": [],
+      "media_detail": "is_media=False conf=0.05 reasons=['ct_html']",
+      "media_sample": "sample is_media=True ct=video/mp4 reasons=['ct_media:video/mp4', 'tiny_cl:1024', 'magic_ftyp']",
+      "media_validation_ok": "PASS - HTML rejected, media accepted",
+      "download_result": "DownloadResult(success=False, destination='C:\\\\Users\\\\adede\\\\AppData\\\\Local\\\\Temp\\\\movie_agent_integ\\\\integ_2', file_path=None, file_size=0, file_valid=False, validated_size=None, validated_content_type=None, validated_extension=None, error='aria2c exit 22: ')"
+    }
+  },
+  {
+    "site": "3",
+    "name": "Hollywood",
+    "health": "AVAILABLE",
+    "search": "4 items",
+    "detail": "NO_DETAIL",
+    "episodes": "0 eps",
+    "candidates": "classified UNKNOWN 0.3",
+    "media_validation": "detail_url is_media=False (html_content_type)",
+    "download": "success=False err=aria2c exit 22: ",
+    "file_validation": "valid=False size=0 ct=None",
+    "status": "PARTIAL",
+    "stages": {
+      "health_fallback": "https://newtoxic.com",
+      "health_detail": "AVAILABLE rt=1.746 ct=text/html; charset=UTF-8 html=42814",
+      "catalog_items": [
+        {
+          "title": "PAW Patrol The Dino Movie 2026",
+          "url": "https://ratedwap.com/new/1/Downloads/movie/PAW-Patrol-The-Dino-Movie-2026.html",
+          "year": "2026",
+          "episodes": "Complete"
+        }
+      ],
+      "first_url": "https://ratedwap.com/new/1/Downloads/movie/PAW-Patrol-The-Dino-Movie-2026.html",
+      "detail": "None",
+      "episodes_detail": "none (expected for movies)",
+      "candidate_class": "UNKNOWN conf=0.3",
+      "media_detail": "is_media=False conf=0.05 reasons=['ct_html']",
+      "media_sample": "sample is_media=True ct=video/mp4 reasons=['ct_media:video/mp4', 'tiny_cl:1024', 'magic_ftyp']",
+      "media_validation_ok": "PASS - HTML rejected, media accepted",
+      "download_result": "DownloadResult(success=False, destination='C:\\\\Users\\\\adede\\\\AppData\\\\Local\\\\Temp\\\\movie_agent_integ\\\\integ_3', file_path=None, file_size=0, file_valid=False, validated_size=None, validated_content_type=None, validated_extension=None, error='aria2c exit 22: ')"
+    }
+  },
+  {
+    "site": "4",
+    "name": "Nollywood",
+    "health": "AVAILABLE",
+    "search": "3 items",
+    "detail": "NO_DETAIL",
+    "episodes": "0 eps",
+    "candidates": "classified UNKNOWN 0.3",
+    "media_validation": "detail_url is_media=False (html_content_type)",
+    "download": "success=False err=aria2c exit 22: ",
+    "file_validation": "valid=False size=0 ct=None",
+    "status": "PARTIAL",
+    "stages": {
+      "health_fallback": "https://newtoxic.com",
+      "health_detail": "AVAILABLE rt=1.584 ct=text/html; charset=UTF-8 html=42814",
+      "catalog_items": [
+        {
+          "title": "PAW Patrol The Dino Movie 2026",
+          "url": "https://ratedwap.com/new/1/Downloads/movie/PAW-Patrol-The-Dino-Movie-2026.html",
+          "year": "2026",
+          "episodes": "Complete"
+        }
+      ],
+      "first_url": "https://ratedwap.com/new/1/Downloads/movie/PAW-Patrol-The-Dino-Movie-2026.html",
+      "detail": "None",
+      "episodes_detail": "none (expected for movies)",
+      "candidate_class": "UNKNOWN conf=0.3",
+      "media_detail": "is_media=False conf=0.05 reasons=['ct_html']",
+      "media_sample": "sample is_media=True ct=video/mp4 reasons=['ct_media:video/mp4', 'tiny_cl:1024', 'magic_ftyp']",
+      "media_validation_ok": "PASS - HTML rejected, media accepted",
+      "download_result": "DownloadResult(success=False, destination='C:\\\\Users\\\\adede\\\\AppData\\\\Local\\\\Temp\\\\movie_agent_integ\\\\integ_4', file_path=None, file_size=0, file_valid=False, validated_size=None, validated_content_type=None, validated_extension=None, error='aria2c exit 22: ')"
+    }
+  },
+  {
+    "site": "5",
+    "name": "Anime",
+    "health": "AVAILABLE",
+    "search": null,
+    "detail": null,
+    "episodes": null,
+    "candidates": null,
+    "media_validation": null,
+    "download": null,
+    "file_validation": null,
+    "status": "FAIL",
+    "stages": {
+      "health_detail": "AVAILABLE rt=2.81 ct=text/html; charset=utf-8 html=67220",
+      "error": "Traceback (most recent call last):\n  File \"C:\\Users\\adede\\OneDrive\\Desktop\\Movie_Agent\\scripts\\integration_check.py\", line 50, in test_source\n    items = await scraper(site_choice=site_key, max_items=3, search_query=\"\")\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\adede\\OneDrive\\Desktop\\Movie_Agent\\movie_agent\\scrapers\\anime_scraper.py\", line 194, in fetch_catalog\n    html, success_base = await fetch_html_with_fallback(\n                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n        bases, cfg[\"catalog_path\"], cfg[\"search_path\"], search_query, site_label\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"C:\\Users\\adede\\OneDrive\\Desktop\\Movie_Agent\\movie_agent\\scrapers\\base.py\", line 135, in"
+    }
+  },
+  {
+    "site": "6",
+    "name": "Bollywood",
+    "health": "DNS_FAILURE",
+    "search": null,
+    "detail": null,
+    "episodes": null,
+    "candidates": null,
+    "media_validation": null,
+    "download": null,
+    "file_validation": null,
+    "status": "FAIL",
+    "stages": {
+      "health_detail": "DNS_FAILURE rt=1.115 ct=None html=None",
+      "fail_stage": "SOURCE_HEALTH"
+    }
+  }
+]

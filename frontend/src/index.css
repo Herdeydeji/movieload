@@ -1,0 +1,510 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-canvas-light text-slate-900 antialiased selection:bg-champagne-500/20 selection:text-champagne-700;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body {
+    @apply bg-canvas-dark text-slate-100 selection:bg-champagne-500/30 selection:text-champagne-300;
+  }
+}
+
+@layer components {
+  :focus-visible { outline: 2px solid theme('colors.champagne.400'); outline-offset: 3px; }
+  .dark body { background-image: radial-gradient(circle at 80% -10%, rgba(190, 155, 92, .10), transparent 32rem), linear-gradient(180deg, #000000 0%, #050505 55%, #000000 100%); }
+  .premium-panel { @apply border border-slate-200/70 bg-white/80 shadow-card backdrop-blur-xl dark:border-white/[0.07] dark:bg-white/[0.035] dark:shadow-none; }
+  .premium-kicker { @apply text-[10px] font-bold uppercase tracking-[0.22em] text-champagne-700 dark:text-champagne-300; }
+  .premium-details { background-image: radial-gradient(circle at 100% 0%, rgba(214,174,99,.08), transparent 24rem); }
+
+  /*
+   * Metallic champagne lettering for the MovieLoad wordmark.
+   * Light mode uses a deeper bronze so it stays legible on pale surfaces;
+   * dark mode uses the polished-gold ramp with a bright highlight band.
+   */
+  .brand-metal {
+    background-image: linear-gradient(180deg, #a87f3d 0%, #7c5a2e 46%, #bd914a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .dark .brand-metal {
+    background-image: linear-gradient(180deg, #fdf6e6 0%, #e8c98d 26%, #bd914a 52%, #9e7538 72%, #f3e4c3 100%);
+  }
+}
+
+/* Shared polish for the existing screens while their data and actions remain unchanged. */
+.dark .bg-white.dark\:bg-slate-900,
+.dark .dark\:bg-slate-900 { background-color: rgba(255,255,255,.035) !important; }
+.dark .dark\:border-slate-800 { border-color: rgba(255,255,255,.08) !important; }
+.dark .dark\:bg-slate-800, .dark .dark\:bg-slate-800\/60 { background-color: rgba(255,255,255,.06) !important; }
+.dark .dark\:text-slate-400 { color: rgb(163 163 163) !important; }
+.dark .dark\:text-slate-300 { color: rgb(196 196 196) !important; }
+.dark .text-brand-500, .dark .text-brand-400, .dark .dark\:text-brand-400 { color: rgb(214 174 99) !important; }
+.dark .bg-brand-500, .dark .bg-brand-600 { background-color: rgb(189 145 74) !important; color: #000000 !important; }
+.dark .hover\:bg-brand-500:hover, .dark .hover\:bg-brand-600:hover { background-color: rgb(214 174 99) !important; }
+.dark .border-brand-500\/40, .dark .border-brand-500\/50 { border-color: rgba(214,174,99,.38) !important; }
+.dark .border-brand-500 { border-color: rgb(214 174 99) !important; }
+.dark .ring-brand-500 { --tw-ring-color: rgba(214,174,99,.55) !important; }
+.dark .shadow-subtle, .dark .shadow-card { box-shadow: 0 12px 35px rgba(0,0,0,.18) !important; }
+.dark .bg-brand-50, .dark .dark\:bg-brand-950\/40 { background-color: rgba(214,174,99,.10) !important; }
+.dark .dark\:border-brand-800\/60 { border-color: rgba(214,174,99,.25) !important; }
+.dark .dark\:bg-emerald-950\/40 { background-color: rgba(16,100,75,.22) !important; }
+.dark .dark\:bg-amber-950\/40 { background-color: rgba(130,88,22,.20) !important; }
+.dark .dark\:bg-rose-950\/40 { background-color: rgba(133,44,62,.20) !important; }
+.dark .dark\:divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255,255,255,.07) !important; }
+
+/* --- Dark mode is strictly neutral: no blue cast anywhere ------------------
+ * The default Tailwind "slate" ramp is hue ~215 (blue). Every dark-mode
+ * surface/text token below is remapped to a pure gray or black so the dark
+ * theme reads as black instead of navy. Light mode keeps its original palette.
+ */
+.dark .dark\:text-slate-200 { color: rgb(229 229 229) !important; }
+.dark .text-slate-950:not([class*="dark:text-"]) { color: #000000 !important; }
+/* Plain slate text with no dark: counterpart — neutralize, but never override an
+ * element that already declares its own dark: variant. */
+.dark .text-slate-200:not([class*="dark:text-slate-"]) { color: rgb(229 229 229) !important; }
+.dark .text-slate-300:not([class*="dark:text-slate-"]) { color: rgb(196 196 196) !important; }
+.dark .text-slate-400:not([class*="dark:text-slate-"]) { color: rgb(163 163 163) !important; }
+.dark .text-slate-500:not([class*="dark:text-slate-"]) { color: rgb(138 138 138) !important; }
+.dark .text-slate-600:not([class*="dark:text-slate-"]) { color: rgb(115 115 115) !important; }
+.dark .text-slate-700:not([class*="dark:text-slate-"]) { color: rgb(82 82 82) !important; }
+.dark .dark\:text-slate-500 { color: rgb(138 138 138) !important; }
+.dark .dark\:text-slate-600 { color: rgb(115 115 115) !important; }
+.dark .dark\:text-slate-700 { color: rgb(82 82 82) !important; }
+.dark .dark\:hover\:text-slate-200 { color: rgb(229 229 229) !important; }
+.dark .dark\:placeholder-slate-400 { color: rgb(138 138 138) !important; }
+.dark .dark\:placeholder-slate-500 { color: rgb(115 115 115) !important; }
+.dark .dark\:border-slate-700 { border-color: rgba(255,255,255,.12) !important; }
+.dark .bg-slate-500\/15 { background-color: rgba(255,255,255,.06) !important; }
+.dark .border-slate-500\/30 { border-color: rgba(255,255,255,.10) !important; }
+.dark .dark\:bg-slate-900\/95 { background-color: rgba(8,8,8,.95) !important; }
+.dark .dark\:bg-slate-800\/80 { background-color: rgba(255,255,255,.05) !important; }
+.dark .dark\:bg-slate-800\/50 { background-color: rgba(255,255,255,.04) !important; }
+.dark .dark\:bg-slate-800\/40 { background-color: rgba(255,255,255,.035) !important; }
+.dark .dark\:hover\:bg-slate-700 { background-color: rgba(255,255,255,.10) !important; }
+.dark .bg-slate-900 { background-color: #0a0a0a !important; }
+.dark .bg-slate-900\/80, .dark .bg-slate-900\/70 { background-color: rgba(10,10,10,.85) !important; }
+.dark .bg-slate-900\/60 { background-color: rgba(10,10,10,.60) !important; }
+.dark .bg-slate-950 { background-color: #000000 !important; }
+.dark .bg-slate-950\/90 { background-color: rgba(0,0,0,.92) !important; }
+.dark .hover\:bg-slate-800:hover { background-color: rgba(255,255,255,.07) !important; }
+.dark .hover\:bg-slate-900:hover { background-color: rgba(20,20,20,.90) !important; }
+.dark .border-slate-800 { border-color: rgba(255,255,255,.10) !important; }
+.dark .border-slate-700, .dark .border-slate-700\/80 { border-color: rgba(255,255,255,.12) !important; }
+
+/* --- No blue-family accents in dark mode ----------------------------------
+ * indigo / sky / blue / cyan / violet / purple collapse to neutral grayscale.
+ * Semantic status colors (emerald / amber / rose) intentionally stay: they
+ * report truth (saved, pending, failed), they are not theme decoration.
+ */
+.dark .text-indigo-500, .dark .text-sky-500, .dark .text-blue-500,
+.dark .text-cyan-500, .dark .text-violet-500, .dark .text-purple-500 { color: rgb(229 229 229) !important; }
+.dark .dark\:text-indigo-200, .dark .dark\:text-indigo-300,
+.dark .dark\:text-sky-300, .dark .dark\:text-sky-400 { color: rgb(229 229 229) !important; }
+.dark .dark\:bg-indigo-950\/40 { background-color: rgba(255,255,255,.05) !important; }
+.dark .dark\:bg-purple-950\/40 { background-color: rgba(255,255,255,.05) !important; }
+.dark .dark\:border-indigo-800, .dark .dark\:border-indigo-800\/60 { border-color: rgba(255,255,255,.10) !important; }
+.dark .bg-sky-500\/15 { background-color: rgba(255,255,255,.06) !important; }
+.dark .dark\:from-indigo-500 { --tw-gradient-from: #ffffff var(--tw-gradient-from-position) !important; --tw-gradient-to: rgba(255,255,255,0) var(--tw-gradient-to-position) !important; }
+.dark .dark\:to-indigo-700 { --tw-gradient-to: #d4d4d4 var(--tw-gradient-to-position) !important; }
+.dark .dark\:hover\:from-indigo-400 { --tw-gradient-from: #e5e5e5 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgba(255,255,255,0) var(--tw-gradient-to-position) !important; }
+.dark .dark\:hover\:to-indigo-600 { --tw-gradient-to: #a3a3a3 var(--tw-gradient-to-position) !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  button, a { transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+}
+
+/* Keep vertical scrollbars subtle, never show a horizontal scrollbar. */
+/* `clip` prevents sideways scroll without creating a scroll container, which
+ * would break `position: sticky` for the mobile header and search field. */
+html, body { overflow-x: clip; }
+::-webkit-scrollbar:horizontal {
+  display: none;
+  height: 0;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Smooth transition for theme toggles */
+.theme-transition * {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+/* Champagne surfaces always carry near-black ink (Stitch primary-button recipe:
+ * gradient fill + #0A0A0A label). Keeps legacy `text-white` markup legible. */
+.bg-brand-500,
+.bg-brand-600 { color: #0a0a0a !important; }
+
+/* --- Premium iOS-inspired design layer --------------------------------- */
+:root {
+  --ml-gold: 214 174 99;
+  /* Secondary accent: cool platinum. Gold stays reserved for the few real
+   * signals (active nav, primary CTA, rank badge, selected filter). */
+  --ml-platinum: 200 208 214;
+  --ml-platinum-deep: 143 154 165;
+  --ml-glass: 10 10 10;
+  --ml-elevated: 255 255 255;
+  --ml-spring: cubic-bezier(.2, .9, .25, 1.2);
+  --ml-ease: cubic-bezier(.22, .61, .36, 1);
+}
+
+.ml-glass {
+  background: rgba(255, 255, 255, .78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, .08);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, .10), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.dark .ml-glass {
+  background: rgb(var(--ml-glass) / .62);
+  border-color: rgb(var(--ml-elevated) / .10);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+input.ml-glass:focus,
+input.ml-glass:focus-visible {
+  border-color: rgb(var(--ml-gold) / .65);
+  box-shadow: 0 0 0 4px rgb(var(--ml-gold) / .16), 0 18px 48px rgba(15, 23, 42, .10);
+  outline: none;
+}
+.dark input.ml-glass:focus,
+.dark input.ml-glass:focus-visible {
+  box-shadow: 0 0 0 4px rgb(var(--ml-gold) / .18), 0 18px 48px rgba(0, 0, 0, .45);
+}
+
+.ml-large-title {
+  font-size: clamp(1.9rem, 5vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.05;
+}
+
+.ml-press {
+  transition: transform 140ms var(--ml-spring), box-shadow 220ms var(--ml-ease), background-color 220ms var(--ml-ease);
+}
+.ml-press:active { transform: scale(.97); }
+
+.ml-spring-in { animation: mlSpringIn 380ms var(--ml-spring) both; }
+@keyframes mlSpringIn {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.ml-pop { animation: mlPop 320ms var(--ml-spring) both; }
+@keyframes mlPop {
+  0% { transform: scale(.65); opacity: 0; }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.ml-shimmer {
+  background: linear-gradient(100deg, rgba(255,255,255,.03) 20%, rgba(255,255,255,.10) 40%, rgba(255,255,255,.03) 60%);
+  background-size: 250% 100%;
+  animation: mlShimmer 1.6s linear infinite;
+}
+@keyframes mlShimmer { to { background-position: -250% 0; } }
+
+.ml-segment {
+  transition: transform 260ms var(--ml-spring), background-color 260ms var(--ml-ease), color 260ms var(--ml-ease);
+}
+
+.ml-safe-bottom { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+
+.ml-glow-gold { box-shadow: 0 0 0 1px rgb(var(--ml-gold) / .35), 0 10px 30px rgb(var(--ml-gold) / .18); }
+
+/* Selected tile (theme pickers): champagne border + gold glow + check badge.
+ * Deliberately distinct from `.ml-chip-active`, which paints a full gold fill. */
+.ml-tile-active {
+  border-color: rgb(var(--ml-gold) / .75);
+  box-shadow: 0 0 0 1px rgb(var(--ml-gold) / .30), 0 14px 34px rgb(var(--ml-gold) / .16);
+}
+
+/* Theme switch track: platinum in light mode, champagne in dark mode.
+ * Dedicated class avoids the chip/gold layer conflict on the mobile header. */
+.ml-theme-track {
+  background: rgb(148 163 184 / .35);
+  border: 1px solid rgb(var(--ml-platinum) / .30);
+  transition: background-color 260ms ease, border-color 260ms ease;
+}
+.dark .ml-theme-track {
+  background: linear-gradient(135deg, rgb(var(--ml-gold) / .95), rgb(var(--ml-gold) / .72));
+  border-color: rgb(var(--ml-gold) / .85);
+}
+
+/* Secondary accent: platinum carries the quiet chrome so gold stays a signal. */
+.ml-platinum { color: rgb(var(--ml-platinum-deep)); }
+.dark .ml-platinum { color: rgb(var(--ml-platinum)); }
+.ml-platinum-surface {
+  background: rgb(var(--ml-platinum) / .12);
+  border: 1px solid rgb(var(--ml-platinum) / .24);
+}
+.dark .ml-platinum-surface {
+  background: rgb(var(--ml-platinum) / .07);
+  border-color: rgb(var(--ml-platinum) / .16);
+}
+.ml-platinum-tile {
+  background: linear-gradient(135deg, rgb(var(--ml-platinum) / .20), rgb(var(--ml-platinum) / .07));
+  border: 1px solid rgb(var(--ml-platinum) / .30);
+  color: rgb(var(--ml-platinum-deep));
+}
+.dark .ml-platinum-tile { color: rgb(var(--ml-platinum)); }
+
+/* Primary champagne CTA — Stitch recipe: #D6AE63 -> #BD914A gradient with
+ * near-black ink, soft press feedback and a metallic top highlight. */
+.ml-gold {
+  background: linear-gradient(135deg, #d6ae63 0%, #bd914a 100%);
+  color: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 10px 26px rgba(214, 174, 99, .28), inset 0 1px 0 rgba(255, 255, 255, .45);
+  transition: transform 140ms var(--ml-spring), box-shadow 220ms var(--ml-ease), filter 220ms var(--ml-ease);
+}
+.ml-gold:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 14px 34px rgba(214, 174, 99, .36), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.ml-gold:active { transform: scale(.97); }
+.ml-gold:disabled { opacity: .55; filter: saturate(.55); box-shadow: none; }
+
+/* Glass menu / popover surface (playback speed, subtitle picker). */
+.ml-menu {
+  background: rgba(18, 18, 18, .82);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, .65);
+}
+
+/* Modal backdrop. */
+.ml-overlay {
+  background: rgba(0, 0, 0, .72);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+
+/* Dark-only glass surface — cinema player and media modals stay obsidian
+ * regardless of the active theme. */
+.ml-glass-dark {
+  background: rgba(12, 12, 12, .66);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+/* --- Premium surfaces ---------------------------------------------------- */
+
+/* Frosted card used across catalogue cards, panels and list rows. */
+.ml-card {
+  background: rgba(255, 255, 255, .72);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(15, 23, 42, .07);
+  box-shadow: 0 14px 38px rgba(15, 23, 42, .08), inset 0 1px 0 rgba(255, 255, 255, .65);
+  transition: transform 280ms var(--ml-spring), box-shadow 280ms var(--ml-ease),
+    border-color 280ms var(--ml-ease), background-color 280ms var(--ml-ease);
+}
+.dark .ml-card {
+  background: rgba(12, 12, 12, .66);
+  border-color: rgba(255, 255, 255, .09);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.ml-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgb(var(--ml-gold) / .45);
+  box-shadow: 0 24px 56px rgba(15, 23, 42, .14), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.dark .ml-card-hover:hover {
+  border-color: rgb(var(--ml-gold) / .40);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+.ml-card-hover:active { transform: translateY(-1px) scale(.985); }
+
+/* Ambient aurora wash used behind page headers. */
+.ml-aurora { position: relative; overflow: hidden; isolation: isolate; }
+.ml-aurora::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 44% at 16% 10%, rgb(var(--ml-gold) / .38), transparent 62%),
+    radial-gradient(36% 42% at 84% 6%, rgba(120, 120, 120, .12), transparent 64%),
+    radial-gradient(44% 50% at 60% 96%, rgb(var(--ml-gold) / .16), transparent 66%);
+  filter: blur(30px);
+  opacity: .9;
+  animation: mlAurora 20s ease-in-out infinite alternate;
+}
+@keyframes mlAurora {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2%, 2%, 0) scale(1.08); }
+}
+/* Dark mode: no blue/green ambient wash â€” champagne plus neutral grayscale only. */
+.dark .ml-aurora::before {
+  background:
+    radial-gradient(40% 44% at 16% 10%, rgb(var(--ml-gold) / .40), transparent 62%),
+    radial-gradient(38% 44% at 84% 6%, rgba(255, 255, 255, .14), transparent 64%),
+    radial-gradient(44% 50% at 60% 96%, rgba(255, 255, 255, .08), transparent 66%);
+}
+
+/* Pill / chip surfaces. */
+.ml-chip {
+  background: rgba(255, 255, 255, .62);
+  border: 1px solid rgba(15, 23, 42, .07);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: transform 220ms var(--ml-spring), background-color 220ms var(--ml-ease),
+    border-color 220ms var(--ml-ease), color 220ms var(--ml-ease), box-shadow 220ms var(--ml-ease);
+}
+.dark .ml-chip {
+  background: rgba(255, 255, 255, .05);
+  border-color: rgba(255, 255, 255, .09);
+}
+.ml-chip:hover { border-color: rgb(var(--ml-gold) / .45); }
+.ml-chip:active { transform: scale(.96); }
+.ml-chip.ml-chip-active {
+  background: linear-gradient(135deg, rgb(var(--ml-gold) / .95), rgb(var(--ml-gold) / .72));
+  border-color: rgb(var(--ml-gold) / .85);
+  color: #000000;
+  box-shadow: 0 8px 24px rgb(var(--ml-gold) / .30);
+}
+
+/* Navigation active indicator (desktop rail + mobile bar). */
+.ml-nav-active {
+  background: linear-gradient(135deg, rgb(var(--ml-gold) / .96), rgb(var(--ml-gold) / .74));
+  color: #000000;
+  box-shadow: 0 10px 26px rgb(var(--ml-gold) / .32), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* Section heading rule. */
+.ml-rule {
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--ml-platinum) / .45), rgb(var(--ml-platinum) / .12), transparent);
+}
+
+/* Page-level transition when the active tab changes. */
+.ml-page-in { animation: mlPageIn 340ms var(--ml-ease) both; }
+@keyframes mlPageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Staggered reveal for list/grid children. */
+.ml-stagger > * { animation: mlSpringIn 420ms var(--ml-spring) both; }
+.ml-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.ml-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.ml-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.ml-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.ml-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.ml-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.ml-stagger > *:nth-child(n + 7) { animation-delay: 260ms; }
+
+/* Billboard: always obsidian. The fade into the page is a dark-mode-only
+ * effect; light mode keeps a solid dark billboard rather than blending to ivory. */
+.ml-billboard-surface {
+  background-image:
+    radial-gradient(60% 55% at 18% 8%, rgb(var(--ml-gold) / .22), transparent 62%),
+    linear-gradient(180deg, #050505 0%, #000 100%);
+}
+.dark .ml-billboard-art {
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+}
+.ml-billboard-layer {
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 900ms ease-in-out, transform 7000ms ease-out;
+  will-change: opacity, transform;
+}
+.ml-billboard-layer[data-active='true'] {
+  opacity: .72;
+  transform: scale(1.06);
+}
+
+/* Soft skeleton shimmer for loading placeholders. */
+.ml-skeleton {
+  background: linear-gradient(100deg, rgba(148, 163, 184, .08) 20%, rgba(148, 163, 184, .20) 40%, rgba(148, 163, 184, .08) 60%);
+  background-size: 250% 100%;
+  animation: mlShimmer 1.6s linear infinite;
+}
+.dark .ml-skeleton {
+  background: linear-gradient(100deg, rgba(255, 255, 255, .04) 20%, rgba(255, 255, 255, .12) 40%, rgba(255, 255, 255, .04) 60%);
+}
+
+/* Frosted row used for settings rows and detail rows. */
+.ml-row {
+  background: rgba(255, 255, 255, .55);
+  border: 1px solid rgba(15, 23, 42, .06);
+  transition: background-color 220ms var(--ml-ease), border-color 220ms var(--ml-ease), transform 220ms var(--ml-spring);
+}
+.dark .ml-row {
+  background: rgba(255, 255, 255, .035);
+  border-color: rgba(255, 255, 255, .07);
+}
+.ml-row:hover { border-color: rgb(var(--ml-gold) / .35); background: rgba(255, 255, 255, .78); }
+.dark .ml-row:hover { background: rgba(255, 255, 255, .06); }
+
+/* Icon tile used by section headers. */
+.ml-icon-tile {
+  background: linear-gradient(135deg, rgb(var(--ml-platinum) / .22), rgb(var(--ml-platinum) / .08));
+  border: 1px solid rgb(var(--ml-platinum) / .32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+
+.ml-scroll-none,
+.no-scrollbar,
+.scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+
+.ml-scroll-none::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Any horizontally scrolling strip stays swipeable without a visible bar. */
+[class*="overflow-x-auto"] { -ms-overflow-style: none; scrollbar-width: none; }
+[class*="overflow-x-auto"]::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-spring-in, .ml-pop, .ml-shimmer, .ml-page-in, .ml-stagger > *, .ml-skeleton { animation: none !important; }
+  .ml-billboard-layer { transition: none !important; transform: none !important; }
+  .ml-press:active, .ml-chip:active { transform: none; }
+  .ml-card-hover:hover, .ml-aurora::before { transform: none !important; }
+}
