@@ -1,9 +1,45 @@
 """Shared helpers for all scrapers – year/episode/title + Playwright fetch with fallback."""
 from __future__ import annotations
 
+import asyncio
 import re
 from typing import Any, Callable
 from urllib.parse import quote_plus
+
+from movie_agent.config import MAX_CONCURRENT_BROWSER_PAGES, is_palmstore_ad_url
+
+# Building an AsyncClient loads the certificate bundle (~3.7s here). Reuse one
+# across every candidate URL and every scraper instead of paying that per hop.
+_SCRAPER_CLIENT: Any = None
+_SCRAPER_CLIENT_LOCK = asyncio.Lock()
+# One browser process per call, capped globally to keep the Render worker's
+# memory bounded even when several catalogue sources fan out at once.
+_BROWSER_SEMAPHORE = asyncio.Semaphore(MAX_CONCURRENT_BROWSER_PAGES)
+
+
+async def _get_scraper_client():
+    global _SCRAPER_CLIENT
+    if _SCRAPER_CLIENT is not None and not _SCRAPER_CLIENT.is_closed:
+        return _SCRAPER_CLIENT
+    async with _SCRAPER_CLIENT_LOCK:
+        if _SCRAPER_CLIENT is None or _SCRAPER_CLIENT.is_closed:
+            import httpx
+
+            _SCRAPER_CLIENT = await asyncio.to_thread(
+                httpx.AsyncClient,
+                timeout=8.0,
+                follow_redirects=True,
+                headers={
+                    "User-Agent": (
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                        "AppleWebKit/537.36 (KHTML, like Gecko) "
+                        "Chrome/120.0.0.0 Safari/537.36"
+                    ),
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                },
+            )
+    return _SCRAPER_CLIENT
 
 
 def extract_year(text: str) -> str:
@@ -103,8 +139,6 @@ async def fetch_html_with_fallback(
 
     Returns (html, successful_base_url). Raises if all fail.
     """
-    from playwright.async_api import async_playwright
-
     # Build URL list in priority order – avoid double path like /movies/movies/
     urls: list[str] = []
     for base in bases:
@@ -131,73 +165,98 @@ async def fetch_html_with_fallback(
                 urls.append(f"{raw_base}{effective_catalog}")
 
     last_err: Exception | None = None
-    # 1. Ultra-fast HTTP-first probe (avoids 25s Playwright cold-launch per failed domain)
-    import httpx
+
+    # 1. Ultra-fast HTTP-first probe using ONE shared client. No per-URL
+    #    certificate-bundle load, no per-domain AsyncClient churn.
+    client = await _get_scraper_client()
     for url in urls:
         if "fzmovies" in url:
             # fzmovies requires headless browser JS redirect
             continue
         try:
-            async with httpx.AsyncClient(
-                timeout=8.0,
-                follow_redirects=True,
-                headers={
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                    "Accept-Language": "en-US,en;q=0.9",
-                }
-            ) as client:
-                resp = await client.get(url)
-                if resp.status_code == 200 and len(resp.text) > 1000:
-                    html = resp.text
-                    if validator and not validator(html):
-                        continue
-                    print(f"  [OK-HTTP] Got {len(html)} chars from {url}")
-                    return html, url
+            resp = await client.get(url)
+            if resp.status_code == 200 and len(resp.text) > 1000:
+                html = resp.text
+                if validator and not validator(html):
+                    continue
+                print(f"  [OK-HTTP] Got {len(html)} chars from {url}")
+                return html, url
+        except asyncio.CancelledError:
+            raise  # request-level deadline: unwind without starting a browser
         except Exception:
             # Fast fail to next URL in milliseconds
             pass
 
-    # 2. Playwright fallback for JS-rendered / protected pages
-    for url in urls:
-        label = f"{site_label} @ {url}"
-        print(f"  -> Trying {label}...")
-        try:
-            async with async_playwright() as p:
-                browser = await p.chromium.launch(headless=True)
-                context = await browser.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-                from movie_agent.config import is_palmstore_ad_url
+    # 2. Playwright fallback for JS-rendered / protected pages. One browser and
+    #    one context for every candidate, released in finally even on timeout
+    #    or cancellation -- no orphan Chromium processes between requests.
+    if not urls:
+        raise RuntimeError(f"No candidate URLs for {site_label}")
+
+    from playwright.async_api import async_playwright
+
+    async with _BROWSER_SEMAPHORE:
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            try:
+                context = await browser.new_context(
+                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                )
                 await context.route(
                     "**/*",
-                    lambda route, req: route.abort() if is_palmstore_ad_url(req.url) else route.continue_(),
+                    lambda route, req: route.abort()
+                    if is_palmstore_ad_url(req.url)
+                    else route.continue_(),
                 )
-                page = await context.new_page()
-                wait_until = "networkidle" if "fzmovies" in url else "domcontentloaded"
-                await page.goto(url, wait_until=wait_until, timeout=25000)
-                await page.wait_for_timeout(2000)
-                if "fzmovies" in url:
-                    await page.wait_for_timeout(5000)
-                    title = await page.title()
-                    if "redirecting" in title.lower():
-                        print(f"  [WARN] {url} still Redirecting challenge, will fallback")
-                        await browser.close()
+                for url in urls:
+                    label = f"{site_label} @ {url}"
+                    print(f"  -> Trying {label}...")
+                    page = None
+                    try:
+                        page = await context.new_page()
+                        wait_until = "networkidle" if "fzmovies" in url else "domcontentloaded"
+                        await page.goto(url, wait_until=wait_until, timeout=25000)
+                        await page.wait_for_timeout(2000)
+                        if "fzmovies" in url:
+                            await page.wait_for_timeout(5000)
+                            title = await page.title()
+                            if "redirecting" in title.lower():
+                                print(f"  [WARN] {url} still Redirecting challenge, will fallback")
+                                continue
+                        html = await page.content()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        last_err = e
+                        print(f"  [FAIL] {url}: {e}")
                         continue
-                html = await page.content()
-                await browser.close()
-            if html and "ad-overlay" in html and "Redirecting" in html and "fzmovies" in url:
-                print(f"  [WARN] {url} returned anti-bot challenge page, trying fallback")
-                continue
-            if html and len(html) > 1000:
-                if validator and not validator(html):
-                    print(f"  [WARN] {url} returned HTML with no valid parsed items, trying fallback...")
-                    continue
-                print(f"  [OK] Got {len(html)} chars from {url}")
-                return html, url
-            print(f"  [WARN] Empty/short HTML from {url} ({len(html) if html else 0})")
-        except Exception as e:
-            last_err = e
-            print(f"  [FAIL] {url}: {e}")
-            continue
+                    finally:
+                        if page is not None:
+                            try:
+                                await page.close()
+                            except Exception:
+                                pass
+
+                    if (
+                        html
+                        and "ad-overlay" in html
+                        and "Redirecting" in html
+                        and "fzmovies" in url
+                    ):
+                        print(f"  [WARN] {url} returned anti-bot challenge page, trying fallback")
+                        continue
+                    if html and len(html) > 1000:
+                        if validator and not validator(html):
+                            print(f"  [WARN] {url} returned HTML with no valid parsed items, trying fallback...")
+                            continue
+                        print(f"  [OK] Got {len(html)} chars from {url}")
+                        return html, url
+                    print(f"  [WARN] Empty/short HTML from {url} ({len(html) if html else 0})")
+            finally:
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
 
     raise RuntimeError(f"All bases failed for {site_label}: {last_err}")
 

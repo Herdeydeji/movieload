@@ -49,6 +49,19 @@ MAX_CONCURRENT_BROWSER_PAGES = 3
 CANDIDATE_CONFIDENCE_THRESHOLD = 0.6
 SOURCE_HEALTH_TTL = 300
 CACHE_TTL = 300
+
+# --- All-sites catalogue budget -------------------------------------------
+# Render's proxy cuts requests at roughly 30s. The fan-out and its poster
+# enrichment must fit inside a smaller explicit budget so the endpoint can
+# return partial (honest) results instead of the proxy killing the worker.
+CATALOG_SOURCE_CONCURRENCY = 4
+CATALOG_PER_SOURCE_TIMEOUT = 12.0
+CATALOG_REQUEST_TIMEOUT = 20.0
+CATALOG_POSTER_CONCURRENCY = 6
+CATALOG_POSTER_TIMEOUT = 4.0
+CATALOG_POSTER_MAX_ITEMS = 35
+CATALOG_SINGLE_SITE_TIMEOUT = 22.0
+CATALOG_TOTAL_BUDGET = 24.0
 DEBUG_MODE = False
 FFPROBE_PATH = "ffprobe"
 

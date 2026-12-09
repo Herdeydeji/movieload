@@ -16,6 +16,14 @@ from pydantic import BaseModel
 
 from movie_agent.config import (
     ALLOW_LEGACY_SERVER_DOWNLOADS,
+    CATALOG_PER_SOURCE_TIMEOUT,
+    CATALOG_POSTER_CONCURRENCY,
+    CATALOG_POSTER_MAX_ITEMS,
+    CATALOG_POSTER_TIMEOUT,
+    CATALOG_REQUEST_TIMEOUT,
+    CATALOG_SINGLE_SITE_TIMEOUT,
+    CATALOG_SOURCE_CONCURRENCY,
+    CATALOG_TOTAL_BUDGET,
     DEVICE_DOWNLOADS,
     DOWNLOADS_BASE,
     SITE_REGISTRY,
@@ -248,24 +256,29 @@ async def get_catalog(
 
         try:
             if site == 0:
-                # "ALL" CATALOGUE: Aggregate across key genres concurrently
+                # "ALL" CATALOGUE: bounded fan-out under ONE request deadline.
+                # A hung host can no longer consume the whole proxy budget: we
+                # keep what finished, cancel the rest and await their cleanup.
                 if clean_q:
-                    # When searching, prioritize primary genres to ensure fast and relevant results
+                    # Search prioritises the primary genre sources.
                     target_sites = [1, 2, 3, 4, 5, 6, 7]
-                    timeout_val = 14.0
                 else:
                     target_sites = [1, 2, 3, 4, 8, 9, 10, 11, 18, 5, 7, 6]
-                    timeout_val = 25.0
 
-                sem = asyncio.Semaphore(4)
+                sem = asyncio.Semaphore(CATALOG_SOURCE_CONCURRENCY)
 
                 async def fetch_one_site(s_id: int):
                     async with sem:
                         try:
                             g_name = SITE_GENRE_NAMES.get(s_id, "Movie")
                             items_raw = await asyncio.wait_for(
-                                fetch_catalog(str(s_id), max_items=15 if clean_q else 12, search_query=clean_q, page=page),
-                                timeout=timeout_val
+                                fetch_catalog(
+                                    str(s_id),
+                                    max_items=15 if clean_q else 12,
+                                    search_query=clean_q,
+                                    page=page,
+                                ),
+                                timeout=CATALOG_PER_SOURCE_TIMEOUT,
                             )
                             clean_items = []
                             for it in (items_raw or []):
@@ -289,11 +302,36 @@ async def get_catalog(
                                     INGESTION_TIMESTAMPS[item_dict["url"]] = now - len(clean_items)
                                 clean_items.append(item_dict)
                             return clean_items
+                        except asyncio.CancelledError:
+                            # Let the request-level deadline unwind cleanly;
+                            # fetch_html_with_fallback closes its browser in a
+                            # finally block, so no Playwright process is left.
+                            raise
                         except Exception as err:
                             print(f"[All Catalog] Site {s_id} fetch error: {err}")
                             return []
 
-                results = await asyncio.gather(*[fetch_one_site(s) for s in target_sites], return_exceptions=True)
+                tasks = {s: asyncio.create_task(fetch_one_site(s)) for s in target_sites}
+                done, pending = await asyncio.wait(
+                    list(tasks.values()), timeout=CATALOG_REQUEST_TIMEOUT
+                )
+                for task in pending:
+                    task.cancel()
+                if pending:
+                    await asyncio.gather(*pending, return_exceptions=True)
+
+                results = []
+                for s_id in target_sites:
+                    task = tasks[s_id]
+                    if (
+                        task in done
+                        and not task.cancelled()
+                        and task.exception() is None
+                    ):
+                        value = task.result()
+                        results.append(value if isinstance(value, list) else [])
+                    else:
+                        results.append([])
 
                 # Populate individual genre caches if fetching default catalog
                 if not clean_q:
@@ -324,7 +362,7 @@ async def get_catalog(
             else:
                 raw_items = await asyncio.wait_for(
                     fetch_catalog(str(site), max_items=max(limit, 35), search_query=clean_q if clean_q else "", page=page),
-                    timeout=50.0
+                    timeout=CATALOG_SINGLE_SITE_TIMEOUT
                 )
                 filtered_items = []
                 g_name = SITE_GENRE_NAMES.get(site, "Movie")
@@ -355,13 +393,21 @@ async def get_catalog(
                 # Deduplicate catalog items so no movie or drama appears more than once
                 items = deduplicate_catalog_items(filtered_items)
 
-            # Automated Fallback to Goojara when primary search yields 0 items
-            if not items and clean_q and site in (0, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19):
+            # Automated Fallback to Goojara when primary search yields 0 items.
+            # It only runs when there is budget left -- otherwise it would push
+            # an already slow request past the proxy limit.
+            remaining_budget = CATALOG_TOTAL_BUDGET - (time.time() - now)
+            if (
+                not items
+                and clean_q
+                and remaining_budget > 2.0
+                and site in (0, 3, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19)
+            ):
                 try:
                     from movie_agent.scrapers.goojara_scraper import fetch_catalog as fetch_goojara
                     fb_raw = await asyncio.wait_for(
                         fetch_goojara(site_choice="19", max_items=20, search_query=clean_q),
-                        timeout=12.0
+                        timeout=min(12.0, remaining_budget - 1.0),
                     )
                     g_name = SITE_GENRE_NAMES.get(site, "Movie")
                     for idx, it in enumerate(fb_raw or []):
@@ -378,17 +424,38 @@ async def get_catalog(
                     print(f"[Catalog Search Fallback] Goojara fallback error: {fb_err}")
 
             if items:
-                # Enrich any missing posters across items
+                # Enrich missing posters with bounded concurrency and a hard
+                # deadline. Each lookup can hit three metadata APIs, so an
+                # unbounded gather is both a memory and a latency hazard.
+                poster_sem = asyncio.Semaphore(CATALOG_POSTER_CONCURRENCY)
+
                 async def _enrich_poster(item_dict):
                     if not item_dict.get("poster"):
                         try:
-                            p = await resolve_poster_for_title(item_dict.get("title", ""), item_dict.get("genre", ""))
+                            async with poster_sem:
+                                p = await resolve_poster_for_title(
+                                    item_dict.get("title", ""),
+                                    item_dict.get("genre", ""),
+                                )
                             if p:
                                 item_dict["poster"] = p
+                        except asyncio.CancelledError:
+                            raise
                         except Exception:
                             pass
 
-                await asyncio.gather(*[_enrich_poster(it) for it in items[:35]], return_exceptions=True)
+                poster_tasks = [
+                    asyncio.create_task(_enrich_poster(it))
+                    for it in items[:CATALOG_POSTER_MAX_ITEMS]
+                ]
+                if poster_tasks:
+                    _, pending_posters = await asyncio.wait(
+                        poster_tasks, timeout=CATALOG_POSTER_TIMEOUT
+                    )
+                    for task in pending_posters:
+                        task.cancel()
+                    if pending_posters:
+                        await asyncio.gather(*pending_posters, return_exceptions=True)
                 CATALOG_CACHE[cache_key] = (time.time(), items)
 
             return {
@@ -998,11 +1065,36 @@ async def device_prepare(req: DevicePrepareRequest) -> Dict[str, Any]:
 
 @router.get("/device/stream/{ticket_id}")
 async def device_stream(ticket_id: str, request: Request) -> Response:
-    """Relay a prepared ticket to the browser. Bytes are never persisted."""
+    """Relay a prepared ticket to the browser. Bytes are never persisted.
+
+    A Range header is parsed and bounded *before* any upstream connection is
+    opened. Valid ranges are served as 206 with exact offsets even when the
+    file host ignores Range (the stream is sliced while it is relayed).
+    """
+    from movie_agent.server.range_requests import (
+        FinalizedRange,
+        RangeConflict,
+        finalize_partial,
+        partial_headers,
+        plan_range,
+    )
+
+    range_header = request.headers.get("range")
     try:
         ticket = await device_broker.get(ticket_id)
 
         if getattr(ticket, "normalize", False):
+            # A stream-copy remux buffers the file in memory, so it has no
+            # reliable random-access story. Do not advertise one.
+            if range_header:
+                raise HTTPException(
+                    status_code=501,
+                    detail={
+                        "code": "RANGE_UNSUPPORTED",
+                        "message": "Byte ranges are unavailable for this remuxed file.",
+                    },
+                    headers={"Accept-Ranges": "none", "Cache-Control": "no-store"},
+                )
             # Remove embedded artwork tracks so players cannot freeze on a
             # still banner. The remux is piped in memory; nothing touches disk.
             cleaned = await normalize_device_media(ticket)
@@ -1019,6 +1111,8 @@ async def device_stream(ticket_id: str, request: Request) -> Response:
                     "Content-Disposition": disposition,
                     "X-Content-Type-Options": "nosniff",
                     "Cache-Control": "no-store",
+                    "Accept-Ranges": "none",
+                    "Content-Encoding": "identity",
                 },
             )
 
@@ -1026,6 +1120,15 @@ async def device_stream(ticket_id: str, request: Request) -> Response:
             await device_broker.release_stream_slot()
 
         if ticket.kind == "hls":
+            if range_header:
+                raise HTTPException(
+                    status_code=501,
+                    detail={
+                        "code": "RANGE_UNSUPPORTED",
+                        "message": "Byte ranges are unavailable for HLS-to-MP4 conversion.",
+                    },
+                    headers={"Accept-Ranges": "none", "Cache-Control": "no-store"},
+                )
             # Check before the response starts, so the browser gets a real error
             # instead of an empty stream it would have to guess about.
             if not shutil.which("ffmpeg"):
@@ -1044,6 +1147,8 @@ async def device_stream(ticket_id: str, request: Request) -> Response:
                 ),
                 "X-Content-Type-Options": "nosniff",
                 "Cache-Control": "no-store",
+                "Accept-Ranges": "none",
+                "Content-Encoding": "identity",
             }
 
             async def hls_relay():
@@ -1057,8 +1162,28 @@ async def device_stream(ticket_id: str, request: Request) -> Response:
                 hls_relay(), media_type="video/mp4", headers=headers
             )
 
+        # --- Media tickets: validate the range before touching the upstream --
+        plan = plan_range(range_header, ticket.size)
+        if plan.status in ("unsatisfiable", "invalid"):
+            headers = {
+                "Accept-Ranges": "bytes" if ticket.size is not None else "none",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            }
+            if plan.content_range:
+                headers["Content-Range"] = plan.content_range
+            is_416 = ticket.size is not None
+            raise HTTPException(
+                status_code=416 if is_416 else 400,
+                detail={
+                    "code": "RANGE_NOT_SATISFIABLE" if is_416 else "RANGE_INVALID",
+                    "message": f"Invalid or unsatisfiable byte range ({plan.reason}).",
+                },
+                headers=headers,
+            )
+
         upstream, headers, _kind = await device_broker.stream_media(
-            ticket_id, request.headers.get("range")
+            ticket_id, plan.upstream_range
         )
         if upstream.status_code not in (200, 206):
             await upstream.aclose()
@@ -1073,26 +1198,93 @@ async def device_stream(ticket_id: str, request: Request) -> Response:
 
         media_type = (
             upstream.headers.get("content-type") or ticket.content_type or "application/octet-stream"
-        )
+        ).split(";")[0].strip()
+
+        response_status = upstream.status_code
+        skip, limit = 0, None
+        if plan.is_partial:
+            try:
+                finalized = finalize_partial(
+                    plan,
+                    upstream.status_code,
+                    upstream.headers.get("content-range"),
+                    upstream.headers.get("content-length"),
+                )
+                skip, limit = finalized.skip, finalized.limit
+                headers = partial_headers(
+                    finalized, media_type, headers["Content-Disposition"]
+                )
+                response_status = 206
+            except RangeConflict as conflict:
+                await upstream.aclose()
+                await close_slot()
+                if plan.status != "ready":
+                    raise DeviceDownloadError(
+                        "RANGE_UNSUPPORTED",
+                        "The source cannot provide reliable byte ranges for this file.",
+                        status_code=501,
+                    ) from conflict
+                # The host answered with a range we cannot trust. Re-open as a
+                # full stream and slice locally rather than invent offsets.
+                upstream, headers, _kind = await device_broker.stream_media(ticket_id, None)
+                if upstream.status_code not in (200, 206):
+                    await upstream.aclose()
+                    await close_slot()
+                    raise HTTPException(
+                        status_code=502,
+                        detail={
+                            "code": "UPSTREAM_ERROR",
+                            "message": f"The file host returned HTTP {upstream.status_code}.",
+                        },
+                    )
+                finalized = FinalizedRange(
+                    content_range=plan.content_range or f"bytes {plan.start}-{plan.end}/{plan.total}",
+                    content_length=plan.length or 0,
+                    skip=plan.start or 0,
+                    limit=plan.length,
+                    total=plan.total,
+                )
+                skip, limit = finalized.skip, finalized.limit
+                headers = partial_headers(
+                    finalized, media_type, headers["Content-Disposition"]
+                )
+                response_status = 206
 
         async def media_relay():
             try:
-                async for chunk in device_broker.iter_upstream(upstream):
+                async for chunk in device_broker.iter_upstream(upstream, skip, limit):
                     yield chunk
             finally:
                 await close_slot()
 
         return StreamingResponse(
             media_relay(),
-            status_code=upstream.status_code,
+            status_code=response_status,
             media_type=media_type,
             headers=headers,
         )
     except DeviceDownloadError as exc:
+        headers = None
+        if exc.code == "RANGE_UNSUPPORTED":
+            headers = {"Accept-Ranges": "none", "Cache-Control": "no-store"}
         raise HTTPException(
             status_code=exc.status_code,
             detail={"code": exc.code, "message": exc.message},
+            headers=headers,
         ) from exc
+    except HTTPException:
+        raise  # already a deliberate, honest client error
+    except asyncio.CancelledError:
+        raise  # client disconnected: finally blocks have released resources
+    except Exception:
+        # Log genuine server defects instead of silently turning them into a
+        # generic catalog-style fallback. A real failure must stay visible.
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Unexpected device stream failure for ticket %s", ticket_id
+        )
+        raise
 
 
 @router.get("/device/zip")

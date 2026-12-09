@@ -177,9 +177,11 @@ class DeviceDownloadBroker:
             return self._client
         async with self._client_lock:
             if self._client is None or self._client.is_closed:
+                # TLS verification is ON by default. An operator may only opt
+                # out explicitly and deliberately via the environment.
                 self._client = await asyncio.to_thread(
                     httpx.AsyncClient,
-                    verify=False,
+                    verify=os.getenv("MOVIELOAD_INSECURE_TLS", "0") != "1",
                     follow_redirects=True,
                     timeout=httpx.Timeout(30.0, connect=10.0, read=120.0),
                     limits=httpx.Limits(max_connections=24, max_keepalive_connections=12),
@@ -545,9 +547,13 @@ class DeviceDownloadBroker:
             f'attachment; filename="{ascii_name}"; '
             f"filename*=UTF-8''{_rfc5987(filename)}"
         )
+        # Only advertise byte ranges when the ticket knows its total size: that
+        # is what lets the relay verify and slice a partial response exactly.
         headers = {
             "Content-Disposition": disposition,
-            "Accept-Ranges": upstream.headers.get("accept-ranges", "bytes"),
+            "Accept-Ranges": "bytes" if ticket.size is not None else "none",
+            # Keep byte offsets honest: no transparent gzip on media streams.
+            "Content-Encoding": "identity",
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
         }
@@ -559,12 +565,39 @@ class DeviceDownloadBroker:
         return upstream, headers, ticket.kind
 
     @staticmethod
-    def iter_upstream(upstream: httpx.Response) -> AsyncIterator[bytes]:
+    def iter_upstream(
+        upstream: httpx.Response,
+        skip: int = 0,
+        limit: Optional[int] = None,
+    ) -> AsyncIterator[bytes]:
+        """Relay a byte window of an upstream stream without buffering the file.
+
+        ``skip`` bytes are read and discarded across chunk boundaries; at most
+        ``limit`` bytes are yielded. This lets us serve an exact 206 even when
+        the upstream ignored the Range header and returned the whole file.
+        """
         async def _gen() -> AsyncIterator[bytes]:
+            remaining_skip = max(0, int(skip or 0))
+            remaining = None if limit is None else max(0, int(limit))
             try:
                 async for chunk in upstream.aiter_bytes(CHUNK_SIZE):
-                    if chunk:
-                        yield chunk
+                    if not chunk:
+                        continue
+                    if remaining_skip:
+                        if len(chunk) <= remaining_skip:
+                            remaining_skip -= len(chunk)
+                            continue
+                        chunk = chunk[remaining_skip:]
+                        remaining_skip = 0
+                    if remaining is not None:
+                        if remaining <= 0:
+                            break
+                        if len(chunk) > remaining:
+                            chunk = chunk[:remaining]
+                        remaining -= len(chunk)
+                    yield chunk
+                    if remaining is not None and remaining <= 0:
+                        break
             finally:
                 await upstream.aclose()
 
