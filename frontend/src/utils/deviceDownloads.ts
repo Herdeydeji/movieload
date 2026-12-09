@@ -65,15 +65,28 @@ export interface DeviceDownloadState {
   folder: DeviceFolderState;
 }
 
+/** Mobile browsers cannot persist folder handles; never ask them to pick one. */
+export function isMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+  if (nav.userAgentData?.mobile === true) return true;
+  return /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(nav.userAgent || '');
+}
+
 export function supportsFolderMode(): boolean {
-  return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+  return (
+    typeof window !== 'undefined' &&
+    !isMobileDevice() &&
+    typeof window.showDirectoryPicker === 'function'
+  );
 }
 
 function loadFolderMode(): boolean {
+  if (isMobileDevice()) return false;
   try {
     const value = localStorage.getItem(FOLDER_MODE_KEY);
-    // Folder mode is the default: it is the only browser-supported way to save
-    // several movies automatically, one after the other, without per-file taps.
+    // Folder mode is the default on desktop: it is the only browser-supported
+    // way to save several movies automatically without per-file taps.
     return value === null ? true : value === '1';
   } catch {
     return true;
@@ -218,6 +231,34 @@ function isAbortError(error: unknown): boolean {
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const GATEWAY_RETRY_STATUS = new Set([502, 503, 504]);
+
+/** Retry transient gateway errors from the API proxy (backend cold starts). */
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  signal: AbortSignal,
+  onRetry?: () => void
+): Promise<Response> {
+  let last: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) {
+      onRetry?.();
+      await delay(1000 * 2 ** (attempt - 1));
+    }
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    try {
+      const response = await fetch(url, { ...init, signal });
+      if (!GATEWAY_RETRY_STATUS.has(response.status)) return response;
+      last = response;
+    } catch (error) {
+      if (isAbortError(error) || signal.aborted) throw error;
+      if (attempt === 2) throw error;
+    }
+  }
+  return last as Response;
 }
 
 /** Host outages are usually transient. Only explicit dead-end codes stop a retry. */
@@ -425,6 +466,8 @@ export function clearDeviceHistory(): void {
 // ---------------------------------------------------------------------------
 
 let rootHandle: FileSystemDirectoryHandle | null = null;
+/** Stored from IndexedDB; permission is re-requested inside the next click. */
+let pendingHandle: FileSystemDirectoryHandle | null = null;
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -491,6 +534,30 @@ async function ensureRootHandle(forcePicker: boolean): Promise<FileSystemDirecto
   // else must open the picker as the first await, while the click gesture is live.
   if (!forcePicker && rootHandle && state.folder.ready) {
     return rootHandle;
+  }
+
+  // A stored handle usually loses its permission after a browser restart. Ask
+  // for it again inside this click gesture instead of forcing a new pick.
+  if (!forcePicker && pendingHandle) {
+    const handle = pendingHandle;
+    pendingHandle = null;
+    try {
+      const request = handle.requestPermission;
+      const granted =
+        typeof request === 'function'
+          ? await request.call(handle, { mode: 'readwrite' })
+          : 'granted';
+      if (granted === 'granted') {
+        rootHandle = handle;
+        emitFolder(handle.name, true, null);
+        await idbSet(ROOT_KEY, handle);
+        return handle;
+      }
+    } catch {
+      // Permission denied or unavailable — fall back to browser Downloads.
+    }
+    emitFolder(null, false, 'Folder permission was not granted. Files go to browser Downloads.');
+    return null;
   }
 
   try {
@@ -609,25 +676,33 @@ async function prepareEpisode(
   episode: DeviceEpisodeJob,
   signal: AbortSignal
 ): Promise<PreparedTicket> {
-  const response = await fetch(PREPARE_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      title: job.title,
-      year: job.year,
-      genre: job.genre,
-      is_series: job.is_series,
-      episode: {
-        href: episode.href || episode.stream_url || '',
-        text: episode.label,
-        stream_url: episode.stream_url || '',
-      },
-      episode_num: episode.episode_num,
-      episode_title: episode.label,
-      variant: episode.variant || '',
-    }),
+  const response = await fetchWithRetry(
+    PREPARE_ENDPOINT,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: job.title,
+        year: job.year,
+        genre: job.genre,
+        is_series: job.is_series,
+        episode: {
+          href: episode.href || episode.stream_url || '',
+          text: episode.label,
+          stream_url: episode.stream_url || '',
+        },
+        episode_num: episode.episode_num,
+        episode_title: episode.label,
+        variant: episode.variant || '',
+      }),
+    },
     signal,
-  });
+    () =>
+      patchEpisode(job.id, episode.id, {
+        status: 'preparing',
+        error: 'Reconnecting to server…',
+      })
+  );
 
   const data = await response.json().catch(() => null);
   if (!response.ok || !data || data.success !== true) {
@@ -708,12 +783,12 @@ async function streamToFile(
   const requestHeaders: Record<string, string> = {};
   if (offset > 0) requestHeaders.Range = `bytes=${offset}-`;
 
-  let response = await fetch(ticket.stream_url, { headers: requestHeaders, signal });
+  let response = await fetchWithRetry(ticket.stream_url, { headers: requestHeaders }, signal);
   if (response.status === 416 && offset > 0) {
     runtime.offset = 0;
     runtime.validated = false;
     offset = 0;
-    response = await fetch(ticket.stream_url, { signal });
+    response = await fetchWithRetry(ticket.stream_url, {}, signal);
   }
   if (!response.ok) throw await responseError(response);
 
@@ -1330,7 +1405,9 @@ if (supportsFolderMode()) {
       rootHandle = stored;
       emitFolder(stored.name, true, null);
     } else {
-      emitFolder(stored.name, false, 'Folder access expired. Choose it again before downloading.');
+      // Keep the chosen folder; permission is requested inside the next click.
+      pendingHandle = stored;
+      emitFolder(stored.name, false, null);
     }
   })();
 }

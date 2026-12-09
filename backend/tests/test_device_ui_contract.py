@@ -47,6 +47,20 @@ def test_browser_jobs_prepare_one_and_chain_when_allowed():
     assert "clearChain(jobId);" in engine
 
 
+def test_mobile_never_picks_a_folder_and_gateway_errors_are_retried():
+    engine = read("frontend/src/utils/deviceDownloads.ts")
+    assert "export function isMobileDevice" in engine
+    assert "!isMobileDevice() &&" in engine
+    assert "if (isMobileDevice()) return false;" in engine
+    # The stored handle is reused with a permission request, not a new pick.
+    assert "pendingHandle" in engine
+    assert "requestPermission" in engine
+    # Transient 502/503/504 from the API proxy get bounded retries.
+    assert "new Set([502, 503, 504])" in engine
+    assert "fetchWithRetry" in engine
+    assert "Reconnecting to server" in engine
+
+
 def test_mobile_header_and_sticky_search_are_scroll_safe():
     app = read("frontend/src/App.tsx")
     assert "min-h-[64px]" in app
